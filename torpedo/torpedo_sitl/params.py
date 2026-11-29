@@ -38,7 +38,7 @@ MAX_NAME = 16
 
 
 def model_number(model_id: str) -> float:
-    """The number a generic id ends in (100 for ``torpedo-100``), else 0."""
+    """The number a generic id ends in (100 for ``auv-100``), else 0 (``auv-xl``)."""
     found = re.search(r"(\d+)\s*$", model_id)
     return float(found.group(1)) if found else 0.0
 

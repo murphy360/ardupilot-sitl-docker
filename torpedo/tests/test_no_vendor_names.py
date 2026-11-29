@@ -1,6 +1,5 @@
-"""This repository is public: no file in it names a vehicle maker's product (the owner,
-2026-10-18, murphy360/Proteus#2170). A hull is known by a generic id, torpedo-100 and so
-on. The word is built from two halves here so this file does not trip itself."""
+"""This repository is public: no file in it names a vehicle maker's product. A hull is
+known by a generic id, auv-100 and so on. The word is built from two halves here so this file does not trip itself."""
 
 import subprocess
 from pathlib import Path

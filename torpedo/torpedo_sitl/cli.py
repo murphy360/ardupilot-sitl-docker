@@ -14,7 +14,7 @@ import signal
 import sys
 import threading
 
-from .model import ModelError, load
+from .model import ModelError, load, renamed_warning
 from .server import Config, Server
 
 NO_MODEL = (
@@ -53,6 +53,8 @@ def main(argv: list[str] | None = None, env=None) -> int:
     except (OSError, ModelError) as exc:
         print(f"cannot use the model {args.model}: {exc}", file=sys.stderr)
         return 2
+    if warning := renamed_warning(model.id):
+        print(warning, file=sys.stderr, flush=True)
     server = Server(model, config_from_env(env, args))
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):

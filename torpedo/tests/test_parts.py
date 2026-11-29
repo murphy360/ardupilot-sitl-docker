@@ -36,9 +36,11 @@ def test_battery_draw_grows_with_the_speed_cubed():
 
 
 def test_the_model_number():
-    assert model_number("torpedo-100") == 100
-    assert model_number("torpedo-6000") == 6000
-    assert model_number("torpedo-test-small") == 0
+    assert model_number("auv-100") == 100
+    assert model_number("auv-6000") == 6000
+    assert model_number("auv-xl") == 0
+    assert model_number("torpedo-100") == 100  # an old id keeps its number
+    assert model_number("auv-test-small") == 0
 
 
 def test_parameter_lines():
@@ -116,6 +118,4 @@ def test_the_environment_is_the_sitl_images(tmp_path):
     )
     assert (cfg.speedup, cfg.sysid, cfg.batt_mah) == (20, 6, 7000)
     assert cfg.sitl_params == "A 1" and cfg.param_files == ["x.parm"]
-    assert (
-        cfg.ports["SERIAL0"] == 5790 and (MODELS / "torpedo-test-small.json").exists()
-    )
+    assert cfg.ports["SERIAL0"] == 5790 and (MODELS / "auv-test-small.json").exists()

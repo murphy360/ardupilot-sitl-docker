@@ -1,5 +1,5 @@
-"""Writes the two generic hulls the tests fly: ``torpedo-test-small.json`` and
-``torpedo-test-large.json`` (schema 1), from slender-body textbook estimates.
+"""Writes the two generic hulls the tests fly: ``auv-test-small.json`` and
+``auv-test-large.json`` (schema 1), from slender-body textbook estimates.
 
 Run it from the torpedo directory: ``PYTHONPATH=. python3 tests/models/make_fixtures.py``. The
 hulls are invented here, not copies of any real vehicle's model. The coefficients are
@@ -33,8 +33,8 @@ HERE = Path(__file__).resolve().parent
 RHO = 1000.0
 APPENDAGE = 8.0  # the cross-flow and rate damping, over the bare cylinder's
 HULLS = {
-    "torpedo-test-small": (2.0, 0.20, 50.0),
-    "torpedo-test-large": (3.5, 0.35, 300.0),
+    "auv-test-small": (2.0, 0.20, 50.0),
+    "auv-test-large": (3.5, 0.35, 300.0),
 }
 
 

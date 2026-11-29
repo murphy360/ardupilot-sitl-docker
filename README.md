@@ -148,7 +148,7 @@ A torpedo cannot hover or move sideways. It holds speed, heading and depth on it
 | `torpedo_sitl/captured.py`, `ardusub_surface.json`, `ardusub_terrain.json` | What the real ArduSub says, captured |
 | `torpedo_sitl/cli.py` | `torpedo-sitl`: starts the front seat from the SITL images' environment |
 
-A hull comes as a model file mounted at run time. The repository holds none of a real vehicle's: its tests fly two generic hulls, `torpedo-test-small` and `torpedo-test-large`, written by `torpedo/tests/models/make_fixtures.py`. A hull is known only by its id (`torpedo-100`, `torpedo-300`, and so on).
+A hull comes as a model file mounted at run time. The repository holds none of a real vehicle's: its tests fly two generic hulls, `auv-test-small` and `auv-test-large`, written by `torpedo/tests/models/make_fixtures.py`. A hull is known only by its id: `auv-100`, `auv-300`, `auv-600`, `auv-6000`, and `auv-xl` for an extra-large hull. `TPDO_MODEL` answers the number the id ends in (100 for `auv-100`, 0 for `auv-xl`). The ids these replaced (`torpedo-100`, `torpedo-300`, `torpedo-600`, `torpedo-3000` and `torpedo-6000`) still load and fly unchanged for a while; `torpedo-sitl` and `torpedo-check` print a warning that names the new id (`OLD_IDS` in `torpedo/torpedo_sitl/model.py`).
 
 **Routes of any length, across 180 degrees.** The front seat flies in a flat frame of north and east metres about an origin (`torpedo_sitl/geo.py`). The frame is exact over a few kilometres, so once the hull is `REBASE_M` (10 km, `torpedo_sitl/vehicle.py`) from the origin, the origin moves to the hull. Every position the vehicle keeps (the truth, the estimate, the route, a GUIDED target, a hold or loiter centre) moves with it and keeps its latitude and longitude. Home stays where the vehicle booted, and the fence measures from it. Longitudes are wrapped into (-180, 180], so a frame near the date line takes the short way across it and every longitude in the telemetry is valid. A route may run thousands of kilometres and cross 180 degrees (murphy360/Proteus#2647).
 
@@ -158,7 +158,7 @@ A hull comes as a model file mounted at run time. The repository holds none of a
 
 ```bash
 docker run -it --rm -p 5760:5760 -p 5762:5762 -p 5763:5763 \
-   -e SPEEDUP=30 -e TORPEDO_MODEL=/models/torpedo-test-small.json \
+   -e SPEEDUP=30 -e TORPEDO_MODEL=/models/auv-test-small.json \
    -v "$PWD/torpedo/tests/models:/models:ro" \
    ghcr.io/murphy360/ardupilot-sitl-docker-torpedo
 ```
@@ -184,7 +184,7 @@ With no `TORPEDO_MODEL` (or a file that is not a schema-1 model) the container s
 
 SERIAL0, SERIAL1 and SERIAL2 are TCP servers, MAVLink 2, system id `SYSID`, component 1. They open at start: nothing waits for SERIAL0. A connection may close and come back at any time, and each has its own stream rates. A client sees a submarine (`MAV_TYPE_SUBMARINE`, ArduPilot's autopilot id) with a heartbeat every second of vehicle time, and `SIM_OPOS_LAT` answers, which is how a client knows it is talking to a simulator.
 
-**SERIAL6** is the port ArduSub's SITL gives the acoustic ocean (murphy360/proteus-acomms-ocean). It speaks what SERIAL2 does: the client asks for `SIM_STATE` and `GLOBAL_POSITION_INT` with `MAV_CMD_SET_MESSAGE_INTERVAL`, and `SIM_STATE` is the physics truth, not the estimate. The port is closed unless `SERIAL6_PROTOCOL` is 2 (the default, -1, leaves it closed), as ArduSub's is. Set it with a `SITL_PARAMS` line (`SERIAL6_PROTOCOL 2`) or a parameter file (publish the port with `-p 5766:5766`). A `PARAM_SET` of it takes effect at the next reboot (`PREFLIGHT_REBOOT_SHUTDOWN`). The start-up line lists the ports that are open: `Torpedo front seat, hull torpedo-test-small: SERIAL0 5760, SERIAL1 5762, SERIAL2 5763, SERIAL6 5766`. A client that disconnects and reconnects gets rows again.
+**SERIAL6** is the port ArduSub's SITL gives the acoustic ocean (murphy360/proteus-acomms-ocean). It speaks what SERIAL2 does: the client asks for `SIM_STATE` and `GLOBAL_POSITION_INT` with `MAV_CMD_SET_MESSAGE_INTERVAL`, and `SIM_STATE` is the physics truth, not the estimate. The port is closed unless `SERIAL6_PROTOCOL` is 2 (the default, -1, leaves it closed), as ArduSub's is. Set it with a `SITL_PARAMS` line (`SERIAL6_PROTOCOL 2`) or a parameter file (publish the port with `-p 5766:5766`). A `PARAM_SET` of it takes effect at the next reboot (`PREFLIGHT_REBOOT_SHUTDOWN`). The start-up line lists the ports that are open: `Torpedo front seat, hull auv-test-small: SERIAL0 5760, SERIAL1 5762, SERIAL2 5763, SERIAL6 5766`. A client that disconnects and reconnects gets rows again.
 
 ### What it does
 
@@ -205,7 +205,7 @@ GUIDED and AUTO are refused until the position estimate is valid (5 s of vehicle
 
 *Telemetry*, in vehicle time, by `SET_MESSAGE_INTERVAL`, by `REQUEST_DATA_STREAM` (ArduPilot's groups) and by `REQUEST_MESSAGE`: `HEARTBEAT`, `GLOBAL_POSITION_INT`, `ATTITUDE`, `SYS_STATUS`, `GPS_RAW_INT`, `EKF_STATUS_REPORT`, `BATTERY_STATUS`, `HOME_POSITION`, `SYSTEM_TIME`, `EXTENDED_SYS_STATE`, `MISSION_CURRENT`, `FENCE_STATUS`, `DISTANCE_SENSOR`, `RANGEFINDER` (the last two when `RNGFND1_TYPE` is set, and nothing past `RNGFND1_MAX`), `STATUSTEXT` and `SIM_STATE` (the truth). `SYSTEM_TIME` carries the boot clock in vehicle time and `TIMESYNC` is answered. `TERRAIN_REPORT` and `WIND` are not sent.
 
-*Parameters*: `PARAM_REQUEST_READ`, `PARAM_REQUEST_LIST` and `PARAM_SET` work on the names a submarine's client reads (identity, arrival radius, failsafes, fence, battery, rangefinder, EKF sources), `SIM_OPOS_LAT/LNG/ALT/HDG`, and the front seat's own: `TPDO_MODEL` (read only: the number in the hull's id, 100 for `torpedo-100`), `TPDO_LOS_LA`, `TPDO_TURN_K` and `TPDO_LOIT_MIN`, the guidance tuning. `WP_RADIUS_M` starts at the hull's turning radius. The names ArduPilot 4.7 renamed are answered under both names, and each pair is one parameter: `SYSID_MYGCS` and `MAV_GCS_SYSID`, `SYSID_THISMAV` and `MAV_SYSID`. A value set or loaded under either name is the value of both, as ArduPilot's own conversion carries the old value over. A client that aims the GCS failsafe by the old name is heard by it. A `PARAM_SET` is saved to `/tmp/torpedo-<INSTANCE>.parm` and kept over a reboot; the file is cleared when the container starts. A name in `SITL_PARAMS` or a parameter file that nobody knows is kept and answered.
+*Parameters*: `PARAM_REQUEST_READ`, `PARAM_REQUEST_LIST` and `PARAM_SET` work on the names a submarine's client reads (identity, arrival radius, failsafes, fence, battery, rangefinder, EKF sources), `SIM_OPOS_LAT/LNG/ALT/HDG`, and the front seat's own: `TPDO_MODEL` (read only: the number in the hull's id, 100 for `auv-100`), `TPDO_LOS_LA`, `TPDO_TURN_K` and `TPDO_LOIT_MIN`, the guidance tuning. `WP_RADIUS_M` starts at the hull's turning radius. The names ArduPilot 4.7 renamed are answered under both names, and each pair is one parameter: `SYSID_MYGCS` and `MAV_GCS_SYSID`, `SYSID_THISMAV` and `MAV_SYSID`. A value set or loaded under either name is the value of both, as ArduPilot's own conversion carries the old value over. A client that aims the GCS failsafe by the old name is heard by it. A `PARAM_SET` is saved to `/tmp/torpedo-<INSTANCE>.parm` and kept over a reboot; the file is cleared when the container starts. A name in `SITL_PARAMS` or a parameter file that nobody knows is kept and answered.
 
 ### Captured from the real ArduSub
 
@@ -271,7 +271,7 @@ A terrain-frame altitude (`MAV_FRAME_GLOBAL_TERRAIN_ALT` / `_INT`, in a mission 
 cd torpedo
 python3 -m venv .venv && .venv/bin/pip install -e '.[test]'
 .venv/bin/pytest tests                                         # the unit tests
-.venv/bin/torpedo-check tests/models/torpedo-test-small.json   # the acceptance lines on a hull
+.venv/bin/torpedo-check tests/models/auv-test-small.json   # the acceptance lines on a hull
 ```
 
 The acceptance lines `torpedo-check` holds a hull to (each is a unit test too): a turn of 90 degrees reaches no more than 20 m past the lane's end; on a lane the cross-track error stays within 2 m and changes sign at most once (no S-track); it is within 2 m of the next lane 30 s after the corner; speed within 0.1 m/s and heading within 2 degrees (rms) on a straight; a ring of 30 m is flown with a median radius error of 2 m or less, and a mean of 2 m or less from the first point within 10 m of it (as the vehicle interface measures an orbit); a hold ring entered at 1.9 m/s stays within the ring plus 10 m. The full-rudder turning radius is measured as well and printed against the file's.

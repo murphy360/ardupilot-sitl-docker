@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "torpedo-test-small",
+  "id": "auv-test-small",
   "source": "Written by tests/models/make_fixtures.py. Do not edit.",
   "length_m": 2.0,
   "diameter_m": 0.2,

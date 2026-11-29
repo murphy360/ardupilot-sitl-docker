@@ -7,7 +7,7 @@ import pytest
 from torpedo_sitl import check, model
 
 MODELS = Path(__file__).resolve().parent / "models"
-HULLS = ("torpedo-test-small", "torpedo-test-large")
+HULLS = ("auv-test-small", "auv-test-large")
 
 
 @pytest.fixture(params=HULLS)

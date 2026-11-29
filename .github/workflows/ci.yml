@@ -150,7 +150,7 @@ jobs:
       - name: Smoke test (arm, GUIDED to a point 300 m away)
         run: |
           docker run -d --name torpedo -e SPEEDUP=30 \
-            -e TORPEDO_MODEL=/models/torpedo-test-small.json \
+            -e TORPEDO_MODEL=/models/auv-test-small.json \
             -v "$PWD/torpedo/tests/models:/models:ro" \
             -v "$PWD/torpedo/tools:/tools:ro" torpedo:test
           trap 'docker logs torpedo 2>&1 | tail -30; docker rm -f torpedo >/dev/null' EXIT
