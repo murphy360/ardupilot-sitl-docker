@@ -13,8 +13,6 @@ simulated minutes. patches/0001-motorboat-hull-drag.patch adds lateral hull drag
 (about 0.1 m/s). The sideslip is read from the autopilot's own estimate:
 GLOBAL_POSITION_INT's velocity across ATTITUDE's heading. Fails above 0.3 m/s.
 Prints one JSON line with the measurements; exits non-zero on failure.
-(murphy360/Proteus#864, #2252; Proteus CI runs the same probe,
-tools/sitl_hull_probe.py.)
 """
 import argparse
 import json

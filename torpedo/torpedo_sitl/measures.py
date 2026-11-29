@@ -1,9 +1,9 @@
 """The measures of the acceptance lines, taken from a trial's trace.
 
 Positions are (north, east) in m. A lane is ``(a, b)``, its two ends in the order
-flown. ``run_out`` is measured as Proteus measures it (``run_out_m``): each sample
-belongs to the lane nearest to it, and a lane's run-out is the furthest any of its
-samples reaches along the lane past its end.
+flown. ``run_out`` (``run_out_m``) is how far the vehicle overshoots a lane's end:
+each sample belongs to the lane nearest to it, and a lane's run-out is the furthest
+any of its samples reaches along the lane past its end.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def speed_heading_rms(
 ) -> tuple[float, float]:
     """(speed error m/s, heading error deg), rms, on line ``k`` from ``SETTLE_M`` m
     after its start to ``END_M`` m before its end: the stretch tools/speed_hold.py
-    measures (#1849)."""
+    measures."""
     lane = (points[k], points[k + 1])
     chi = bearing(*lane)
     length = lane_length(lane)

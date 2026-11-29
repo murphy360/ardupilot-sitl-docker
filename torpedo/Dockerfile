@@ -25,7 +25,7 @@ ENV INSTANCE=0 \
     BATT_CAPACITY=10000 \
     TORPEDO_MODEL=""
 
-# SERIAL0 (Proteus), SERIAL1 (QGroundControl), SERIAL2 (the referee, the world),
+# SERIAL0 (the companion computer), SERIAL1 (QGroundControl), SERIAL2 (the referee, the world),
 # SERIAL6 (the acoustic ocean's truth; served only when SERIAL6_PROTOCOL is 2)
 EXPOSE 5760 5762 5763 5766
 

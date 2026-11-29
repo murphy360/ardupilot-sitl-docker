@@ -26,7 +26,7 @@ Tags:
 
 Each image contains only its own vehicle, so `VEHICLE` must stay on that image's vehicle. `MODEL` can be any frame for that vehicle (see below).
 
-**Our changes to the simulator.** The build applies `patches/*.patch` to the ArduPilot release, in name order; a patch that no longer applies fails the build. `0001-motorboat-hull-drag.patch` gives the `motorboat` frame lateral hull drag. The stock model drags only along the hull, so a boat holding a point slides off it: its sideslip grows to about 1 m/s in 15 simulated minutes. With the patch it stays near 0.1 m/s. The patch also adds the wind's push on the hull, and drops `motorboat.parm`'s default 3 m/s wind, so a boat is calm unless you set `SIM_WIND_SPD`. `tests/hull_sideslip.py` checks it in CI (murphy360/Proteus#864, #2252).
+**Our changes to the simulator.** The build applies `patches/*.patch` to the ArduPilot release, in name order; a patch that no longer applies fails the build. `0001-motorboat-hull-drag.patch` gives the `motorboat` frame lateral hull drag. The stock model drags only along the hull, so a boat holding a point slides off it: its sideslip grows to about 1 m/s in 15 simulated minutes. With the patch it stays near 0.1 m/s. The patch also adds the wind's push on the hull, and drops `motorboat.parm`'s default 3 m/s wind, so a boat is calm unless you set `SIM_WIND_SPD`. `tests/hull_sideslip.py` checks it in CI.
 
 Quick Start
 -----------
@@ -88,7 +88,7 @@ ArduSub:    vectored, vectored_6dof
 Moving the start position at runtime (MAVLink)
 ----------------------------------------------
 
-The start position lives in ArduPilot's `SIM_OPOS_*` parameters, so a MAVLink client can move a running simulator without restarting its container. Proteus uses this to put a vehicle at a mission's launch site:
+The start position lives in ArduPilot's `SIM_OPOS_*` parameters, so a MAVLink client can move a running simulator without restarting its container, for example to put a vehicle at a mission's launch site:
 
 1. `PARAM_SET` the new start position:
 
@@ -143,14 +143,14 @@ A torpedo cannot hover or move sideways. It holds speed, heading and depth on it
 | `torpedo_sitl/params.py` | The parameter store and its defaults |
 | `torpedo_sitl/mission.py`, `auto.py` | The mission and its protocol; AUTO flying it |
 | `torpedo_sitl/rangefinder.py`, `terrain.py` | The downward rangefinder as ArduSub reads it; the terrain frame flown on it, its failsafe and its arming check |
-| `torpedo_sitl/failsafe.py` | The failsafes and the Proteus-dead script |
+| `torpedo_sitl/failsafe.py` | The failsafes and the PDEAD script (the companion computer falls silent) |
 | `torpedo_sitl/world.py` | The simulated world: current, GPS, DVL, rangefinder, depth sensor |
 | `torpedo_sitl/captured.py`, `ardusub_surface.json`, `ardusub_terrain.json` | What the real ArduSub says, captured |
 | `torpedo_sitl/cli.py` | `torpedo-sitl`: starts the front seat from the SITL images' environment |
 
 A hull comes as a model file mounted at run time. The repository holds none of a real vehicle's: its tests fly two generic hulls, `auv-test-small` and `auv-test-large`, written by `torpedo/tests/models/make_fixtures.py`. A hull is known only by its id: `auv-100`, `auv-300`, `auv-600`, `auv-6000`, and `auv-xl` for an extra-large hull. `TPDO_MODEL` answers the number the id ends in (100 for `auv-100`, 0 for `auv-xl`). The ids these replaced (`torpedo-100`, `torpedo-300`, `torpedo-600`, `torpedo-3000` and `torpedo-6000`) still load and fly unchanged for a while; `torpedo-sitl` and `torpedo-check` print a warning that names the new id (`OLD_IDS` in `torpedo/torpedo_sitl/model.py`).
 
-**Routes of any length, across 180 degrees.** The front seat flies in a flat frame of north and east metres about an origin (`torpedo_sitl/geo.py`). The frame is exact over a few kilometres, so once the hull is `REBASE_M` (10 km, `torpedo_sitl/vehicle.py`) from the origin, the origin moves to the hull. Every position the vehicle keeps (the truth, the estimate, the route, a GUIDED target, a hold or loiter centre) moves with it and keeps its latitude and longitude. Home stays where the vehicle booted, and the fence measures from it. Longitudes are wrapped into (-180, 180], so a frame near the date line takes the short way across it and every longitude in the telemetry is valid. A route may run thousands of kilometres and cross 180 degrees (murphy360/Proteus#2647).
+**Routes of any length, across 180 degrees.** The front seat flies in a flat frame of north and east metres about an origin (`torpedo_sitl/geo.py`). The frame is exact over a few kilometres, so once the hull is `REBASE_M` (10 km, `torpedo_sitl/vehicle.py`) from the origin, the origin moves to the hull. Every position the vehicle keeps (the truth, the estimate, the route, a GUIDED target, a hold or loiter centre) moves with it and keeps its latitude and longitude. Home stays where the vehicle booted, and the fence measures from it. Longitudes are wrapped into (-180, 180], so a frame near the date line takes the short way across it and every longitude in the telemetry is valid. A route may run thousands of kilometres and cross 180 degrees, so a long transit or a route near the date line flies as a short one does.
 
 ### The image
 
@@ -177,14 +177,14 @@ With no `TORPEDO_MODEL` (or a file that is not a schema-1 model) the container s
 
 | Port | Serial | For |
 |------|--------|-----|
-| `5760 + 10 x INSTANCE` | SERIAL0 | The vehicle interface (Proteus) |
+| `5760 + 10 x INSTANCE` | SERIAL0 | The companion computer that drives the vehicle |
 | `5762 + 10 x INSTANCE` | SERIAL1 | QGroundControl |
 | `5763 + 10 x INSTANCE` | SERIAL2 | The referee and the world simulator (`SIM_STATE`) |
 | `5766 + 10 x INSTANCE` | SERIAL6 | The acoustic ocean's truth feed (`SIM_STATE`). Open only when `SERIAL6_PROTOCOL` is 2 |
 
 SERIAL0, SERIAL1 and SERIAL2 are TCP servers, MAVLink 2, system id `SYSID`, component 1. They open at start: nothing waits for SERIAL0. A connection may close and come back at any time, and each has its own stream rates. A client sees a submarine (`MAV_TYPE_SUBMARINE`, ArduPilot's autopilot id) with a heartbeat every second of vehicle time, and `SIM_OPOS_LAT` answers, which is how a client knows it is talking to a simulator.
 
-**SERIAL6** is the port ArduSub's SITL gives the acoustic ocean (murphy360/proteus-acomms-ocean). It speaks what SERIAL2 does: the client asks for `SIM_STATE` and `GLOBAL_POSITION_INT` with `MAV_CMD_SET_MESSAGE_INTERVAL`, and `SIM_STATE` is the physics truth, not the estimate. The port is closed unless `SERIAL6_PROTOCOL` is 2 (the default, -1, leaves it closed), as ArduSub's is. Set it with a `SITL_PARAMS` line (`SERIAL6_PROTOCOL 2`) or a parameter file (publish the port with `-p 5766:5766`). A `PARAM_SET` of it takes effect at the next reboot (`PREFLIGHT_REBOOT_SHUTDOWN`). The start-up line lists the ports that are open: `Torpedo front seat, hull auv-test-small: SERIAL0 5760, SERIAL1 5762, SERIAL2 5763, SERIAL6 5766`. A client that disconnects and reconnects gets rows again.
+**SERIAL6** is the port ArduSub's SITL gives an acoustic ocean simulator (a client that needs the vehicles' true positions to model underwater sound). It speaks what SERIAL2 does: the client asks for `SIM_STATE` and `GLOBAL_POSITION_INT` with `MAV_CMD_SET_MESSAGE_INTERVAL`, and `SIM_STATE` is the physics truth, not the estimate. The port is closed unless `SERIAL6_PROTOCOL` is 2 (the default, -1, leaves it closed), as ArduSub's is. Set it with a `SITL_PARAMS` line (`SERIAL6_PROTOCOL 2`) or a parameter file (publish the port with `-p 5766:5766`). A `PARAM_SET` of it takes effect at the next reboot (`PREFLIGHT_REBOOT_SHUTDOWN`). The start-up line lists the ports that are open: `Torpedo front seat, hull auv-test-small: SERIAL0 5760, SERIAL1 5762, SERIAL2 5763, SERIAL6 5766`. A client that disconnects and reconnects gets rows again.
 
 ### What it does
 
@@ -233,7 +233,7 @@ At the end of the mission the vehicle circles the last point.
 ### Failsafes
 
 * **GCS**: no `HEARTBEAT` from `MAV_GCS_SYSID` (up to `MAV_GCS_SYSID_HI` when set) for `FS_GCS_TIMEOUT` s of vehicle time while armed, after one was heard. `FS_GCS_ENABLE`: 0 none, 1 warn, 2 disarm, 3 ALT_HOLD (it circles at depth), 4 SURFACE. The heartbeat says CRITICAL until the GCS is back.
-* **Proteus dead**: `deploy/autopilot/ardusub/proteus_dead.lua` of the Proteus repository, in Python: the same states, timings and texts (`PDEAD: ...`). `PDEAD_ACTION` 1 waits `PDEAD_HOLD_S` s in the GCS failsafe's depth hold, then SURFACE (0: no limit); 2 goes to AUTO from the return route's `DO_LAND_START` (or item 1) and falls back to the timed wait when AUTO is refused. `SCR_ENABLE` reads 1.
+* **PDEAD (companion computer silent)**: what an ArduSub Lua script does when the companion computer that drives the sub (its GCS) falls silent, in Python. Its texts start `PDEAD: `. `PDEAD_ACTION` 1 waits `PDEAD_HOLD_S` s in the GCS failsafe's depth hold, then SURFACE (0: no limit); 2 goes to AUTO from the return route's `DO_LAND_START` (or item 1) and falls back to the timed wait when AUTO is refused. `SCR_ENABLE` reads 1.
 * **Battery**: `BATT_LOW_*` and `BATT_CRT_*` (volts below the limit for `BATT_LOW_TIMER` s, or the charge left below the mAh limit); `BATT_FS_LOW_ACT` / `BATT_FS_CRT_ACT`: 0 none, 1 warn, 2 disarm, 3 surface.
 * **Pilot input**: `FS_PILOT_INPUT` (1 warn, 2 disarm) after `FS_PILOT_TIMEOUT` s with no `MANUAL_CONTROL` in MANUAL or STABILIZE. ArduSub's SITL showed nothing for either action under the capture's conditions, so a warning shows nothing here either.
 * **Terrain**: in AUTO or GUIDED, more than 1 s with no healthy range on a terrain-frame leg. `FS_TERRAIN_ENAB`: 0 disarm (ArduSub's default), 1 hold (ALT_HOLD), 2 SURFACE, after ArduSub's recovery (see the terrain frame, below). The heartbeat says CRITICAL while it is on.

@@ -169,7 +169,7 @@ def run():
     else:
         lat, lon, alt, hdg = map(float, sys.argv[2:6])
         do_arm = "--arm" in sys.argv[6:]
-        # Proteus-style detection: only relocate if SIM_OPOS_LAT exists
+        # Detect support first: only relocate if SIM_OPOS_LAT exists
         m.mav.param_request_read_send(m.target_system, m.target_component, b"SIM_OPOS_LAT", -1)
         if not m.recv_match(type="PARAM_VALUE", blocking=True, timeout=5):
             raise SystemExit("SIM_OPOS_LAT not readable")
