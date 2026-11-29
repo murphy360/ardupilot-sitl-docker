@@ -35,7 +35,7 @@ WAIT_S = 20.0
 class FrontSeat:
     """A running front seat: its server, its ports and its thread."""
 
-    def __init__(self, tmp_path, hull="torpedo-test-small", **cfg):
+    def __init__(self, tmp_path, hull="auv-test-small", **cfg):
         self.tmp_path = tmp_path
         self.model = load(hull if isinstance(hull, Path) else MODELS / f"{hull}.json")
         values = dict(

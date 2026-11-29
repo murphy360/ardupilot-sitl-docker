@@ -20,7 +20,7 @@ BED_M, HEIGHT_M, RISE_M, RISE_AT_M = 10.0, 4.0, 3.0, 120.0
 # How far from its height a hull may be on a rise: 1 m (as ArduSub's 0.7 m measured),
 # but the large test hull on 20 %: its elevators are at their stop for the first 3 s
 # of the rise and it dips 1.03 m. It pitches no faster at any speed it can fly.
-WITHIN_M = {("torpedo-test-large", 0.20): 1.1}
+WITHIN_M = {("auv-test-large", 0.20): 1.1}
 CUT = -1000.0  # SIM_SONAR_POS_Z that puts the reading past RNGFND1_MAX
 
 

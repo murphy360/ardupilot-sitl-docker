@@ -9,7 +9,7 @@ file is the short map for working on the package.
 python3 -m venv .venv && .venv/bin/pip install -e '.[test]'
 .venv/bin/pytest tests                                         # the unit tests
 .venv/bin/ruff check . && .venv/bin/ruff format --check .      # the code rules
-.venv/bin/torpedo-check tests/models/torpedo-test-small.json   # a hull's acceptance lines
+.venv/bin/torpedo-check tests/models/auv-test-small.json   # a hull's acceptance lines
 ```
 
 ## The terrain frame

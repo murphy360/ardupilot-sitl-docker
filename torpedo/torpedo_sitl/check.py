@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from . import measures, trials
 from .control import Control
 from .guidance import LOITER_MIN
-from .model import Model, ModelError, load
+from .model import Model, ModelError, load, renamed_warning
 
 RUN_OUT_M = 20.0
 XTE_M = measures.XTE_M
@@ -207,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ModelError, OSError) as e:
         print(f"torpedo-check: {e}", file=sys.stderr)
         return 2
+    if warning := renamed_warning(model.id):
+        print(f"torpedo-check: {warning}", file=sys.stderr)
     rows, ok = report(model)
     print(f"hull {model.id}")
     print("\n".join(rows))

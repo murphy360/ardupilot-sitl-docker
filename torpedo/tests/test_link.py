@@ -37,7 +37,7 @@ def test_boot_banner_names_the_hull(front_seat):
     fs = front_seat()
     c = fs.client()
     text = next(t for t in c.texts if t.startswith("Torpedo front seat"))
-    assert "torpedo-test-small" in text
+    assert "auv-test-small" in text
 
 
 def test_three_ports_and_no_waiting_for_serial0(front_seat):
@@ -234,7 +234,7 @@ def test_unknown_names_are_ignored_by_set_but_kept_from_files(front_seat, tmp_pa
 
 
 def test_the_model_number_is_the_id_s_number_and_read_only(front_seat, tmp_path):
-    path = model_with_id(tmp_path, "torpedo-test-small", "torpedo-100")
+    path = model_with_id(tmp_path, "auv-test-small", "auv-100")
     fs = front_seat(hull=path)
     c = fs.client()
     assert c.param("TPDO_MODEL") == 100
@@ -243,6 +243,15 @@ def test_the_model_number_is_the_id_s_number_and_read_only(front_seat, tmp_path)
         c.wait("PARAM_VALUE", cond=lambda p: p.param_id == "TPDO_MODEL").param_value
         == 100
     )
+    assert any("auv-100" in t for t in c.texts)
+
+
+def test_an_old_hull_id_still_flies_with_its_number(front_seat, tmp_path):
+    """A model file with an id the auv- ids replaced loads and answers as before."""
+    path = model_with_id(tmp_path, "auv-test-small", "torpedo-100")
+    fs = front_seat(hull=path)
+    c = fs.client()
+    assert c.param("TPDO_MODEL") == 100
     assert any("torpedo-100" in t for t in c.texts)
 
 
