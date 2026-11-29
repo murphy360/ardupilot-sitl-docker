@@ -1,6 +1,6 @@
 """The front seat as a process: three MAVLink ports, one vehicle and its clock.
 
-Ports (TCP, MAVLink 2) are ``5760 + 10 * INSTANCE`` (SERIAL0, Proteus), ``+2``
+Ports (TCP, MAVLink 2) are ``5760 + 10 * INSTANCE`` (SERIAL0, the companion computer), ``+2``
 (SERIAL1, QGroundControl) and ``+3`` (SERIAL2, the referee and the world simulator).
 They open at once: unlike the SITL, nothing waits for SERIAL0. A fourth, ``+6``
 (SERIAL6, the acoustic ocean's truth feed), opens only when ``SERIAL6_PROTOCOL`` is 2,

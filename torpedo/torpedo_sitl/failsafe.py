@@ -1,4 +1,4 @@
-"""ArduSub's failsafes and the Proteus-dead script, on the vehicle.
+"""ArduSub's failsafes and the PDEAD script, on the vehicle.
 
 * GCS: no ``HEARTBEAT`` from ``MAV_GCS_SYSID`` (the range up to ``MAV_GCS_SYSID_HI``
   when it is set) for ``FS_GCS_TIMEOUT`` s of vehicle time while armed, after one was
@@ -12,8 +12,8 @@
   no ``MANUAL_CONTROL`` in MANUAL or STABILIZE;
 * fence and leak: parameters only. A fence breach is shown in ``FENCE_STATUS``; ArduSub
   only logs it;
-* Proteus dead: ``deploy/autopilot/ardusub/proteus_dead.lua`` of the Proteus
-  repository, in Python: the same states, timings and texts (see :class:`DeadScript`).
+* PDEAD: an ArduSub Lua script for when the companion computer that drives the sub
+  (its GCS) falls silent, in Python (see :class:`DeadScript`).
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ class Failsafes:
 
 
 class DeadScript:
-    """``proteus_dead.lua`` in Python: what the autopilot does when Proteus is silent.
+    """The PDEAD script in Python: what the autopilot does when its companion is silent.
 
     It acts only on ArduSub's own GCS failsafe: armed, the GCS silent for
     ``FS_GCS_TIMEOUT``, the vehicle in ALT_HOLD put there by that failsafe
@@ -196,8 +196,8 @@ class DeadScript:
             self._say(WARNING, f"{why}, surfacing")
 
     def route_start(self) -> int | None:
-        """Where the return route starts: its ``DO_LAND_START`` marker when Proteus
-        keeps a route the vehicle was flying in front of it, else item 1. A marker with
+        """Where the return route starts: its ``DO_LAND_START`` marker when the
+        companion keeps a route the vehicle was flying in front of it, else item 1. A marker with
         nothing after it is a route with no way home: None."""
         mission = self.v.mission
         n = mission.count
@@ -225,11 +225,11 @@ class DeadScript:
             self.phase = None
             return
         if fs.gcs_seen is None:
-            return  # never heard Proteus: nothing to lose
+            return  # never heard the companion: nothing to lose
         silent = v.t - fs.gcs_seen
         if silent < v.params.get("FS_GCS_TIMEOUT", 5.0):
             if self.phase is not None:
-                self._say(INFO, f"Proteus back after {v.t - self.since:.0f} s")
+                self._say(INFO, f"companion back after {v.t - self.since:.0f} s")
                 self.phase = None
             return
         mode = v.mode
@@ -254,7 +254,7 @@ class DeadScript:
         self.since = v.t
         self.phase = "hold"
         if action != 2:
-            self._say(WARNING, "Proteus silent, holding at depth")
+            self._say(WARNING, "companion silent, holding at depth")
             return
         start = self.route_start()
         mission = v.mission

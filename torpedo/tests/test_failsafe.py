@@ -1,4 +1,4 @@
-"""The failsafes and the Proteus-dead script, on a vehicle stepped by hand."""
+"""The failsafes and the PDEAD script, on a vehicle stepped by hand."""
 
 import time
 
@@ -108,7 +108,7 @@ def test_only_the_gcs_system_counts(hull_model):
 
 def test_the_old_gcs_name_is_the_same_parameter(hull_model):
     """ArduPilot 4.7 renamed SYSID_MYGCS to MAV_GCS_SYSID. The front seat answers
-    both, so either name, set or loaded, is the value of both (Proteus#2633)."""
+    both, so either name, set or loaded, is the value of both."""
     _, store = make_vehicle(hull_model, SYSID_MYGCS=250.0)
     assert store.get("MAV_GCS_SYSID") == 250.0
     assert store.set("MAV_GCS_SYSID", 251.0)
@@ -117,8 +117,8 @@ def test_the_old_gcs_name_is_the_same_parameter(hull_model):
 
 
 def test_a_gcs_named_by_the_old_name_fires_the_failsafe(hull_model):
-    """Proteus's plugin sets the first name it finds, SYSID_MYGCS. Its heartbeat
-    must then be the one the failsafe waits for, so a silent Proteus is noticed."""
+    """A client that sets the first name it finds sets SYSID_MYGCS. Its heartbeat
+    must then be the one the failsafe waits for, so a silent client is noticed."""
     v, store = make_vehicle(
         hull_model, FS_PILOT_INPUT=0, FS_GCS_TIMEOUT=2.0, FS_GCS_ENABLE=3.0
     )
@@ -131,10 +131,10 @@ def test_a_gcs_named_by_the_old_name_fires_the_failsafe(hull_model):
 
 
 def test_pdead_takes_a_route_flown_in_auto_home(hull_model):
-    """Proteus dies while the sub flies its legs in AUTO, its GCS set by the old
+    """The companion dies while the sub flies its legs in AUTO, its GCS set by the old
     name: the script leaves the legs for the way home behind the marker, and the
-    loiter at the legs' end is never flown (the UUV-COL stressed collision,
-    Proteus#2633: the dead sub circled there at work depth)."""
+    loiter at the legs' end is never flown (were it flown, the sub would circle
+    there at work depth, in the way of others)."""
     v, store = make_vehicle(
         hull_model, FS_PILOT_INPUT=0, FS_GCS_TIMEOUT=2.0, FS_GCS_ENABLE=3.0
     )
@@ -161,7 +161,7 @@ def test_pdead_takes_a_route_flown_in_auto_home(hull_model):
     assert 2 not in v.reached
 
 
-# -- the Proteus-dead script ---------------------------------------------------------
+# -- the PDEAD script ----------------------------------------------------------------
 
 
 def test_pdead_loaded_is_said_at_boot(hull_model):
@@ -180,7 +180,7 @@ def test_pdead_hold_depth_waits_then_surfaces(hull_model):
     )
     _silence(v, 8)
     assert v.mode == veh.ALT_HOLD
-    assert "PDEAD: Proteus silent, holding at depth" in _said(v)
+    assert "PDEAD: companion silent, holding at depth" in _said(v)
     _silence(v, 20)
     assert v.mode == veh.SURFACE
     assert any(
@@ -200,7 +200,7 @@ def test_pdead_hold_without_a_limit_holds_for_good(hull_model):
     assert v.mode == veh.ALT_HOLD
 
 
-def test_pdead_proteus_back_ends_the_episode(hull_model):
+def test_pdead_companion_back_ends_the_episode(hull_model):
     v = _vehicle(
         hull_model,
         mode=veh.GUIDED,
@@ -211,7 +211,7 @@ def test_pdead_proteus_back_ends_the_episode(hull_model):
     _silence(v, 8)
     v.heartbeat(GCS)
     run(v, 1)
-    assert any(t.startswith("PDEAD: Proteus back after") for t in _said(v))
+    assert any(t.startswith("PDEAD: companion back after") for t in _said(v))
     _silence(v, 3)  # a second silence is a new episode: it waits again
     run(v, 30)
     assert v.mode in (veh.ALT_HOLD, veh.SURFACE)
@@ -235,7 +235,7 @@ def test_pdead_off_leaves_it_to_the_failsafe(hull_model):
     v = _vehicle(hull_model, mode=veh.GUIDED, FS_GCS_ENABLE=3.0, PDEAD_ACTION=0.0)
     _silence(v, 300)
     assert v.mode == veh.ALT_HOLD
-    assert not any(t.startswith("PDEAD: Proteus silent") for t in _said(v))
+    assert not any(t.startswith("PDEAD: companion silent") for t in _said(v))
 
 
 def _with_route(model, marker=True, **params):

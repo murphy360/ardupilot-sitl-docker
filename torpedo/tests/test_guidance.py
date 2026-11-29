@@ -1,4 +1,4 @@
-"""The owner's acceptance lines (#2170), flown on both test hulls in-process, and the
+"""The acceptance lines, flown on both test hulls in-process, and the
 shapes guidance flies."""
 
 import math

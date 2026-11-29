@@ -6,7 +6,8 @@ uploaded; the route is items 1 and up. The protocol is ``MAV_MISSION_TYPE_MISSIO
 * upload: ``MISSION_COUNT``, then ``MISSION_REQUEST_INT`` for each item and
   ``MISSION_ITEM_INT`` (or ``MISSION_ITEM``) back, ended by ``MISSION_ACK``. An item
   that arrives twice (a late request answered twice) is answered ``INVALID_SEQUENCE``
-  and the upload stays open, as ArduSub does (the plugin's #22);
+  and the upload stays open, as ArduSub does, so a client that retries a request
+  does not lose its upload;
 * read-back: ``MISSION_REQUEST_LIST`` then ``MISSION_REQUEST_INT``;
 * ``MISSION_CLEAR_ALL`` and ``MISSION_SET_CURRENT``.
 

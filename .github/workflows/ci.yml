@@ -157,7 +157,7 @@ jobs:
           timeout 180 docker exec torpedo python3 /tools/smoke.py
 
       # The motorboat holds a point without sliding off it: patches/ adds lateral
-      # hull drag, which the stock model lacks (murphy360/Proteus#864, #2252).
+      # hull drag, which the stock model lacks (it only drags along the hull).
       - name: Smoke test (a motorboat on station damps its sideslip)
         if: matrix.image == 'rover'
         run: |
@@ -342,9 +342,10 @@ jobs:
           docker logs sitl
           exit 1
 
-      # What Proteus relies on: PARAM_SET SIM_OPOS_* + MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN
-      # brings the vehicle back at the new location, and a container restart
-      # puts it back at the env (image default) location.
+      # What a client relies on to move a running simulator: PARAM_SET SIM_OPOS_*
+      # + MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN brings the vehicle back at the new
+      # location, and a container restart puts it back at the env (image default)
+      # location.
       - name: Smoke test (runtime relocation over MAVLink)
         run: |
           docker run -d --name reloc -v "$PWD/tests:/tests:ro" sitl:test

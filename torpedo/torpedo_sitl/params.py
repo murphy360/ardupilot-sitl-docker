@@ -27,7 +27,8 @@ READ_ONLY = frozenset({"TPDO_MODEL"})
 # name it has been through, and sets the first one it finds). Each pair is one
 # parameter, as ArduPilot's own conversion carries the old value over: a value set or
 # loaded under either name is the value of both. Without it a client that set the old
-# name (SYSID_MYGCS) aimed nothing, since the failsafe reads the new one (Proteus#2633).
+# name (SYSID_MYGCS) aimed nothing, since the failsafe reads the new one: its GCS
+# could fall silent and the failsafe never noticed.
 ALIASES = {
     "SYSID_MYGCS": "MAV_GCS_SYSID",
     "MAV_GCS_SYSID": "SYSID_MYGCS",
