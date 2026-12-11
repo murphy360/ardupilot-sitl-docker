@@ -7,7 +7,8 @@ estimate is made here; nothing a vehicle's operator loads carries it.
 
 * ``SIM_WIND_SPD`` / ``SIM_WIND_DIR`` (the direction it comes *from*): the water
   current, the same at every depth (``SIM_WIND_T`` is read, and ignored);
-* ``SIM_GPS1_ENABLE`` (and the older ``SIM_GPS_DISABLE``): the GPS fix.
+* ``SIM_GPS1_ENABLE`` (and the older ``SIM_GPS_DISABLE``, the same switch inverted:
+  the last value set under either name wins, ``params.py``): the GPS fix.
   ``SIM_GPS1_GLTCH_X/Y``: the fix's offset in degrees of latitude and longitude;
 * a DVL (fitted when ``VISO_TYPE`` is set and ``EK3_SRC1_VELXY`` is 6): locked when
   ``SIM_VICON_TMASK`` has bit 1 or 3 (2 or 8). With the GPS off, the estimate
@@ -69,10 +70,8 @@ class World:
 
     @property
     def gps_on(self) -> bool:
-        """The GPS has a fix."""
-        return (
-            self._p("SIM_GPS1_ENABLE", 1.0) >= 0.5 and self._p("SIM_GPS_DISABLE") < 0.5
-        )
+        """The GPS has a fix. The store keeps ``SIM_GPS_DISABLE`` this one's inverse."""
+        return self._p("SIM_GPS1_ENABLE", 1.0) >= 0.5
 
     @property
     def dvl_locked(self) -> bool:
