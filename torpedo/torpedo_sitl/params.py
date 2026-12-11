@@ -35,7 +35,25 @@ ALIASES = {
     "SYSID_THISMAV": "MAV_SYSID",
     "MAV_SYSID": "SYSID_THISMAV",
 }
+# The GPS switch was renamed and inverted (SIM_GPS_DISABLE became SIM_GPS1_ENABLE). It
+# is one switch under two names, the last value set under either winning: without it
+# a GPS switched off by both names (as a client that knows both builds does) stayed off
+# when switched on again by the new name alone, since the old one still said disabled.
+INVERTED = {
+    "SIM_GPS_DISABLE": "SIM_GPS1_ENABLE",
+    "SIM_GPS1_ENABLE": "SIM_GPS_DISABLE",
+}
 MAX_NAME = 16
+
+
+def twins(name: str, value: float) -> list[tuple[str, float]]:
+    """``name`` and the other name of the same parameter, with the value each holds."""
+    out = [(name, value)]
+    if name in ALIASES:
+        out.append((ALIASES[name], value))
+    if name in INVERTED:
+        out.append((INVERTED[name], 0.0 if value >= 0.5 else 1.0))
+    return out
 
 
 def model_number(model_id: str) -> float:
@@ -206,20 +224,18 @@ class ParamStore:
         """Start-up lines: they set the value and are not saved."""
         for name, value in pairs:
             if name not in READ_ONLY:
-                self.values[name] = value
-                twin = ALIASES.get(name)
-                if twin is not None:
-                    self.values[twin] = value
+                for each, v in twins(name, value):
+                    self.values[each] = v
 
     def set(self, name: str, value: float) -> bool:
         """``PARAM_SET``: change a known parameter and save it. False when the name
         is unknown or read only (the caller answers the current value)."""
         if name not in self.values or name in READ_ONLY:
             return False
-        for each in (name, ALIASES.get(name)):
-            if each is not None and each in self.values:
-                self.values[each] = value
-                self.saved[each] = value
+        for each, v in twins(name, value):
+            if each in self.values:
+                self.values[each] = v
+                self.saved[each] = v
         self._write()
         return True
 

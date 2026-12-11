@@ -174,9 +174,64 @@ def test_gps_lost_says_what_ardusub_says(hull_model):
 
 def test_the_older_gps_switch(hull_model):
     v, store = _moving(hull_model)
-    store.values["SIM_GPS_DISABLE"] = 1.0
+    assert store.set("SIM_GPS_DISABLE", 1.0)
     run(v, 0.2)
     assert v.world.mode == "none"
+
+
+def test_the_gps_switch_is_one_parameter_under_both_names(hull_model):
+    v, store = _moving(hull_model)
+    assert store.set("SIM_GPS1_ENABLE", 0.0)
+    assert store.get("SIM_GPS_DISABLE") == 1.0
+    assert store.set("SIM_GPS_DISABLE", 0.0)
+    assert store.get("SIM_GPS1_ENABLE") == 1.0
+    store.load([("SIM_GPS_DISABLE", 1.0)])
+    assert store.get("SIM_GPS1_ENABLE") == 0.0
+
+
+def test_gps_off_by_both_names_then_on_by_the_new_one_gives_a_fix(hull_model):
+    """A fault switches the GPS off by both names and zeroes its glitch; a world
+    simulator switches it on again by SIM_GPS1_ENABLE alone: the fix is back."""
+    v, store = _moving(hull_model)
+    for name, value in (
+        ("SIM_GPS1_ENABLE", 1.0), ("SIM_GPS_DISABLE", 0.0),
+        ("SIM_GPS1_GLTCH_X", 0.009), ("SIM_GPS1_GLTCH_Y", 0.0),
+    ):  # fmt: skip
+        assert store.set(name, value)
+    run(v, 1)
+    assert _error(v) > 900.0  # the fix 1 km off the truth
+    for name, value in (
+        ("SIM_GPS1_ENABLE", 0.0), ("SIM_GPS_DISABLE", 1.0),
+        ("SIM_GPS1_GLTCH_X", 0.0), ("SIM_GPS1_GLTCH_Y", 0.0),
+    ):  # fmt: skip
+        assert store.set(name, value)
+    run(v, 5)
+    assert v.world.mode == "none" and v.world.gps_fix()[0] < 2
+    assert store.set("SIM_GPS1_ENABLE", 1.0)
+    run(v, 2)
+    assert v.world.mode == "gps" and v.world.gps_fix()[0] >= 3
+    assert v.world.gps_offset == (0.0, 0.0)
+    assert _error(v) < 0.5
+
+
+def test_gps_back_on_over_the_link_after_both_names_switched_it_off(front_seat):
+    fs = front_seat(speedup=30.0)
+    c = fs.client("SERIAL2")
+    ready(c)
+    c.interval("GPS_RAW_INT", 10)
+
+    def send(name, value):
+        c.m.mav.param_set_send(
+            c.target, 1, name.encode(), value, M.MAV_PARAM_TYPE_REAL32
+        )
+
+    send("SIM_GPS1_ENABLE", 0.0)
+    send("SIM_GPS_DISABLE", 1.0)
+    send("SIM_GPS1_GLTCH_X", 0.0)
+    send("SIM_GPS1_GLTCH_Y", 0.0)
+    assert c.wait("GPS_RAW_INT", cond=lambda m: m.fix_type < 2)
+    send("SIM_GPS1_ENABLE", 1.0)
+    assert c.wait("GPS_RAW_INT", timeout=5.0, cond=lambda m: m.fix_type >= 3)
 
 
 def test_the_vehicle_steers_by_its_estimate(hull_model):
