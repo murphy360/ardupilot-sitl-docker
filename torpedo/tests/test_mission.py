@@ -71,7 +71,7 @@ def test_upload_and_read_back(front_seat):
     assert ack.type == M.MAV_MISSION_ACCEPTED
     back = download_mission(c)
     assert len(back) == 6
-    for sent, got in zip(items[1:], back[1:]):
+    for sent, got in zip(items[1:], back[1:], strict=True):
         assert (got.seq, got.command, got.frame, got.x, got.y) == (
             sent.seq, sent.command, sent.frame, sent.x, sent.y,
         )  # fmt: skip

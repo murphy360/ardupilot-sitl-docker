@@ -7,6 +7,7 @@ import pytest
 from torpedo_sitl import captured
 from torpedo_sitl import vehicle as veh
 from torpedo_sitl.messages import BUILDERS
+from torpedo_sitl.targets import FRAME_RELATIVE_ALT_INT
 
 from .support import HOME, M, make_vehicle, place, ready, run
 
@@ -240,7 +241,7 @@ def test_the_vehicle_steers_by_its_estimate(hull_model):
     v, _ = _moving(hull_model, SIM_GPS1_ENABLE=0.0, SIM_VICON_VGLI_Y=0.1, **DVL)
     lat, lon = v.frame.to_ll(150.0, 0.0)
     v.position_target(
-        veh.FRAME_RELATIVE_ALT_INT, 0b0000_1101_1111_1000, lat, lon, -8.0, (0, 0)
+        FRAME_RELATIVE_ALT_INT, 0b0000_1101_1111_1000, lat, lon, -8.0, (0, 0)
     )
     run(v, 130)
     assert v.pilot.guidance.done  # it reached the point by its estimate
@@ -334,8 +335,9 @@ def test_a_lost_depth_sensor_over_the_link(front_seat):
     )
     gone = c.wait(
         "SYS_STATUS",
-        cond=lambda s: not s.onboard_control_sensors_health
-        & captured.ABSOLUTE_PRESSURE,
+        cond=lambda s: (
+            not s.onboard_control_sensors_health & captured.ABSOLUTE_PRESSURE
+        ),
     )
     assert ok & captured.ABSOLUTE_PRESSURE and gone
 

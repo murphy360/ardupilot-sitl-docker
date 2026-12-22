@@ -161,7 +161,7 @@ def test_a_circle_runs_both_ways(hull_model):
         assert abs(math.hypot(end.north, end.east) - 30.0) < 3.0
         turned = sum(
             math.atan2(math.sin(b.heading - a.heading), math.cos(b.heading - a.heading))
-            for a, b in zip(trace.samples[-400:], trace.samples[-399:])
+            for a, b in zip(trace.samples[-400:], trace.samples[-399:], strict=False)
         )
         assert (turned > 0) == clockwise
 
@@ -178,8 +178,7 @@ def test_the_hull_goes_to_a_point_and_circles_it(hull_model):
     pilot = Autopilot(hull_model)
     pilot.speed, pilot.depth = 1.5, trials.DEPTH
     pilot.guidance.goto((200.0, 100.0))
-    for t, h in fly(hull, pilot, 400.0):
-        pass
+    *_, (_, h) = fly(hull, pilot, 400.0)  # the last sample
     assert pilot.guidance.done
     assert math.hypot(h.north - 200.0, h.east - 100.0) < 3 * pilot.guidance.radius
     assert abs(h.depth - trials.DEPTH) < 0.5
@@ -190,8 +189,7 @@ def test_the_depth_is_held_and_changed(hull_model):
     pilot = Autopilot(hull_model)
     pilot.speed, pilot.depth = 1.5, 20.0
     pilot.guidance.route([(0.0, 0.0), (5000.0, 0.0)])
-    for t, h in fly(hull, pilot, 400.0):
-        pass
+    *_, (_, h) = fly(hull, pilot, 400.0)  # the last sample
     assert abs(h.depth - 20.0) < 0.3
     assert abs(h.pitch) < 0.1
 
@@ -201,10 +199,8 @@ def test_the_speed_is_held_under_thrust_limits(hull_model):
     pilot = Autopilot(hull_model)
     pilot.speed, pilot.depth = 1.8, 10.0
     pilot.guidance.route([(0.0, 0.0), (5000.0, 0.0)])
-    for t, h in fly(hull, pilot, 300.0):
-        pass
+    *_, (_, h) = fly(hull, pilot, 300.0)  # the last sample
     assert h.u == pytest.approx(1.8, abs=0.05)
     pilot.speed = 5.0  # more than the hull can do: it gives its best
-    for t, h in fly(hull, pilot, 300.0):
-        pass
+    *_, (_, h) = fly(hull, pilot, 300.0)  # the last sample
     assert h.u == pytest.approx(hull_model.max_speed_mps, rel=0.05)

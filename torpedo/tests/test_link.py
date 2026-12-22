@@ -259,7 +259,7 @@ def test_reboot_keeps_parameters_and_relocates(front_seat, tmp_path):
     fs = front_seat()
     c = fs.client()
     here = (37.0, -122.5)
-    for name, value in zip(OPOS, (here[0], here[1], 0.0, 180.0)):
+    for name, value in zip(OPOS, (here[0], here[1], 0.0, 180.0), strict=True):
         c.m.mav.param_set_send(
             c.target, 1, name.encode(), value, M.MAV_PARAM_TYPE_REAL32
         )

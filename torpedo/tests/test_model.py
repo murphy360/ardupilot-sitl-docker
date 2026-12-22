@@ -102,7 +102,7 @@ def test_the_old_hull_ids_load_unchanged_and_name_their_new_id():
         "torpedo-3000": "auv-xl",
         "torpedo-6000": "auv-6000",
     }
-    assert model.OLD_IDS == new
+    assert new == model.OLD_IDS
     for old, replaced_by in new.items():
         doc = _doc()
         doc["id"] = old

@@ -107,13 +107,13 @@ def _single_turns(model: Model, out: dict) -> None:
     worst = dict.fromkeys(
         ("xte_max", "sign_changes", "settle_s", "speed_rms", "heading_rms"), 0.0
     )
-    for key, speed in zip(("run_out_90_slow", "run_out_90_fast"), SPEEDS):
+    for key, speed in zip(("run_out_90_slow", "run_out_90_fast"), SPEEDS, strict=True):
         points, trace = trials.turn90(model, speed)
         out[key] = measures.run_out(trace, _lanes(points, 1))[0]
         speed = Control(model).speed_demand(speed)  # the hull cannot do more
         xte, signs, spd, hdg = _straights(trace, points, speed, (0, 1))
         settle = measures.settle_time(trace, points, 1)
-        got = dict(zip(worst, (xte, signs, settle, spd, hdg)))
+        got = dict(zip(worst, (xte, signs, settle, spd, hdg), strict=True))
         worst = {k: max(worst[k], got[k]) for k in worst}
     out |= worst
 

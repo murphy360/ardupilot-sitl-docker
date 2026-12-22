@@ -40,7 +40,7 @@ def wrap(angle: float) -> float:
 
 def clamp(x: float, lo: float, hi: float) -> float:
     """``x`` limited to [lo, hi]."""
-    return lo if x < lo else hi if x > hi else x
+    return lo if x < lo else min(x, hi)
 
 
 def _drag_step(x: float, accel: float, coeff: float, h: float) -> float:

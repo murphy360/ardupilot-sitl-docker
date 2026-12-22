@@ -18,15 +18,48 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SCHEMA = 1
-HYDRO_KEYS = (
-    "xUabsU yVabsV zWabsW kPabsP mQabsQ nRabsR xDotU yDotV zDotW kDotP mDotQ nDotR"
-).split()
-FIN_KEYS = "area_m2 span_m chord_m x_m lift_slope max_rad rate_rad_s".split()
-NUMBER_KEYS = (
-    "length_m diameter_m mass_kg volume_m3 water_kg_m3 ixx iyy izz zg_m max_thrust_n "
-    "steer_speed_mps max_pitch_rad max_speed_mps cruise_speed_mps turn_radius_m "
-    "depth_limit_m endurance_h"
-).split()
+HYDRO_KEYS = [
+    "xUabsU",
+    "yVabsV",
+    "zWabsW",
+    "kPabsP",
+    "mQabsQ",
+    "nRabsR",
+    "xDotU",
+    "yDotV",
+    "zDotW",
+    "kDotP",
+    "mDotQ",
+    "nDotR",
+]
+FIN_KEYS = [
+    "area_m2",
+    "span_m",
+    "chord_m",
+    "x_m",
+    "lift_slope",
+    "max_rad",
+    "rate_rad_s",
+]
+NUMBER_KEYS = [
+    "length_m",
+    "diameter_m",
+    "mass_kg",
+    "volume_m3",
+    "water_kg_m3",
+    "ixx",
+    "iyy",
+    "izz",
+    "zg_m",
+    "max_thrust_n",
+    "steer_speed_mps",
+    "max_pitch_rad",
+    "max_speed_mps",
+    "cruise_speed_mps",
+    "turn_radius_m",
+    "depth_limit_m",
+    "endurance_h",
+]
 
 
 # The old hull ids, each with the id that replaced it. A file with an old id still

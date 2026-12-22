@@ -1,0 +1,48 @@
+# Copy to .pre-commit-config.yaml at the repository root. Every hook pinned to a commit SHA, its version in a
+# comment, at the pins the workflows use: ruff format at the standard's default ruff; shellcheck at
+# shell-lint.yml's (0.12.0); actionlint at actionlint.yml's (1.7.12); gitleaks at secret-scan.yml's (8.30.1), built
+# from source at that commit, so a staged secret stops the commit; and the code rules python-lint runs, from
+# murphy360/standards itself, so that what passes here passes CI.
+# A project that pins its own ruff (`ruff==<version>` in requirements-dev.txt) sets the ruff-pre-commit rev to the
+# commit of that release: the code-rules hook and the lint job run the project's pin already.
+#
+#   pip install pre-commit && pre-commit install   # once per checkout
+#   pre-commit run --all-files                     # every hook, on every file: the one command before a push
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b  # v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: ef6cf06c079dd6b299dfc720b0f14400c9d168e1  # v0.17.5
+    hooks:
+      # No plain `ruff` hook: since ruff 0.16 it would lint with ruff's own default rules, about 400 of them. The
+      # code-rules hook below runs ruff with the standard's rules, and prints the fix for each finding.
+      - id: ruff-format
+  # The code rules, as CI runs them: ruff with the standard complexity limits, no `# noqa`, the file-size limit and
+  # the format, on every tracked file. pre-commit builds the hook with its own pinned ruff: nothing to install.
+  # Move the rev to the release's commit when the standard releases, so that the hook and CI hold the same rules.
+  - repo: https://github.com/murphy360/standards
+    rev: 87b12fb32817e25d0b3506f1256e2bfcbbe5deaf  # v3.2.2
+    hooks:
+      - id: code-rules
+        # args: [--paths, src, tools]  # the lint job's `paths`, `--no-format` without `format-check: true`
+      # - id: code-rules-node  # a JavaScript or TypeScript project: what node-lint runs (after npm ci)
+      - id: layering  # the project's .importlinter contracts; passes when there is none
+      - id: glossary  # writes docs/GLOSSARY.md from docs/terms.yaml; passes when there is none
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda  # v0.12.0.1 (shellcheck 0.12.0)
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # v1.7.12
+    hooks:
+      - id: actionlint-docker
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # v8.30.1
+    hooks:
+      - id: gitleaks
