@@ -15,7 +15,7 @@ import pytest
 from torpedo_sitl import captured, params, terrain
 from torpedo_sitl import vehicle as veh
 
-from .support import M, PLUGIN_NAMES, make_vehicle, run
+from .support import PLUGIN_NAMES, M, make_vehicle, run
 from .test_terrain import CUT, _cut, _fly, _terrain_auto, _with_terrain_mission
 
 

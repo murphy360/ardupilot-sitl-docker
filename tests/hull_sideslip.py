@@ -14,6 +14,7 @@ simulated minutes. patches/0001-motorboat-hull-drag.patch adds lateral hull drag
 GLOBAL_POSITION_INT's velocity across ATTITUDE's heading. Fails above 0.3 m/s.
 Prints one JSON line with the measurements; exits non-zero on failure.
 """
+
 import argparse
 import json
 import math
@@ -76,7 +77,11 @@ def arm(m, timeout=300.0):
         command(m, M.MAV_CMD_COMPONENT_ARM_DISARM, 1)
         drain(m)
         hb = m.recv_match(type="HEARTBEAT", blocking=True, timeout=3)
-        if hb and hb.custom_mode == GUIDED and hb.base_mode & M.MAV_MODE_FLAG_SAFETY_ARMED:
+        if (
+            hb
+            and hb.custom_mode == GUIDED
+            and hb.base_mode & M.MAV_MODE_FLAG_SAFETY_ARMED
+        ):
             return
         time.sleep(2)
     raise SystemExit("the boat would not arm in GUIDED")
@@ -97,7 +102,9 @@ def main():
     t0 = position(m).time_boot_ms / 1000.0
     yaw, sent, beat, slips, offs = None, -RESEND_S, 0.0, [], []
     while True:
-        msg = m.recv_match(type=["GLOBAL_POSITION_INT", "ATTITUDE"], blocking=True, timeout=5)
+        msg = m.recv_match(
+            type=["GLOBAL_POSITION_INT", "ATTITUDE"], blocking=True, timeout=5
+        )
         if msg is None:
             continue
         if msg.get_type() == "ATTITUDE":
@@ -106,8 +113,16 @@ def main():
         t = msg.time_boot_ms / 1000.0 - t0
         if t - sent >= RESEND_S:
             m.mav.set_position_target_global_int_send(
-                0, m.target_system, 1, M.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
-                POSITION_ONLY, int(point[0] * 1e7), int(point[1] * 1e7), 0, *([0] * 8))
+                0,
+                m.target_system,
+                1,
+                M.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                POSITION_ONLY,
+                int(point[0] * 1e7),
+                int(point[1] * 1e7),
+                0,
+                *([0] * 8),
+            )
             command(m, M.MAV_CMD_DO_CHANGE_SPEED, 1, SPEED, -1)
             sent = t
         if time.time() - beat >= 1.0:
@@ -120,8 +135,18 @@ def main():
             break
     worst = max(slips, default=0.0)
     ok = bool(slips) and worst <= LIMIT
-    print(json.dumps({"max_sideslip": round(worst, 3), "end_off_m": round(offs[-1], 1) if offs else None,
-                      "samples": len(slips), "limit": LIMIT, "ok": ok}), flush=True)
+    print(
+        json.dumps(
+            {
+                "max_sideslip": round(worst, 3),
+                "end_off_m": round(offs[-1], 1) if offs else None,
+                "samples": len(slips),
+                "limit": LIMIT,
+                "ok": ok,
+            }
+        ),
+        flush=True,
+    )
     raise SystemExit(0 if ok else 1)
 
 

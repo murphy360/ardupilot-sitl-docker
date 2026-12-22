@@ -4,6 +4,7 @@ import math
 import time
 
 from torpedo_sitl import vehicle as veh
+from torpedo_sitl.targets import FRAME_RELATIVE_ALT_INT
 
 from .support import HOME, M, make_vehicle, place, ready, run
 
@@ -57,7 +58,7 @@ def test_guided_is_refused_until_the_position_estimate_is_valid(front_seat):
     text = c.wait("STATUSTEXT", cond=lambda t: t.text.startswith("Mode change"))
     assert text.text == "Mode change failed: Guided requires position"
     assert text.severity == M.MAV_SEVERITY_WARNING
-    assert not c.heartbeat().custom_mode == veh.GUIDED
+    assert c.heartbeat().custom_mode != veh.GUIDED
     ready(c)  # five seconds of vehicle time later it has one
     assert c.command(M.MAV_CMD_DO_SET_MODE, 1, veh.GUIDED) == M.MAV_RESULT_ACCEPTED
     assert c.command(M.MAV_CMD_COMPONENT_ARM_DISARM, 1) == M.MAV_RESULT_ACCEPTED
@@ -251,7 +252,7 @@ def test_a_held_point_is_circled_and_not_restarted(hull_model):
     v = _armed(hull_model, veh.GUIDED, depth=6.0, speed=1.5)
     lat, lon = v.frame.to_ll(60.0, 0.0)
     mask = 0b0000_1101_1111_1000
-    args = (veh.FRAME_RELATIVE_ALT_INT, mask, lat, lon, -6.0, (0.0, 0.0))
+    args = (FRAME_RELATIVE_ALT_INT, mask, lat, lon, -6.0, (0.0, 0.0))
     assert v.position_target(*args)[0]
     for i in range(int(200 / 0.05)):
         v.step(0.05)
@@ -267,7 +268,7 @@ def test_a_held_point_is_circled_and_not_restarted(hull_model):
 def test_velocity_target_times_out_into_a_circle(hull_model):
     v = _armed(hull_model, veh.GUIDED, depth=6.0, speed=1.5)
     mask = 0b0000_1111_1100_0111
-    args = (veh.FRAME_RELATIVE_ALT_INT, mask, 0.0, 0.0, 0.0, (2.0, 0.0))
+    args = (FRAME_RELATIVE_ALT_INT, mask, 0.0, 0.0, 0.0, (2.0, 0.0))
     for _ in range(40):
         v.position_target(*args)
         run(v, 1.0)
@@ -287,7 +288,7 @@ def test_change_speed_sets_the_speed_of_a_point_and_is_clamped(hull_model):
     v = _armed(hull_model, veh.GUIDED, depth=6.0, speed=1.0)
     lat, lon = v.frame.to_ll(400.0, 0.0)
     mask = 0b0000_1101_1111_1000
-    v.position_target(veh.FRAME_RELATIVE_ALT_INT, mask, lat, lon, -6.0, (0.0, 0.0))
+    v.position_target(FRAME_RELATIVE_ALT_INT, mask, lat, lon, -6.0, (0.0, 0.0))
     v.change_speed(2.0)
     run(v, 60)
     assert 1.8 < v.hull.u < 2.2
@@ -300,16 +301,16 @@ def test_change_speed_sets_the_speed_of_a_point_and_is_clamped(hull_model):
 def test_a_target_outside_guided_is_ignored(hull_model):
     v = _armed(hull_model, veh.ALT_HOLD, depth=6.0, speed=1.5)
     lat, lon = v.frame.to_ll(60.0, 0.0)
-    ok, _ = v.position_target(veh.FRAME_RELATIVE_ALT_INT, 0, lat, lon, -6.0, (0, 0))
+    ok, _ = v.position_target(FRAME_RELATIVE_ALT_INT, 0, lat, lon, -6.0, (0, 0))
     assert not ok and v.target is None
 
 
 def test_the_depth_is_never_above_the_surface_or_below_the_limit(hull_model):
     v = _armed(hull_model, veh.GUIDED, depth=6.0, speed=1.5)
     lat, lon = v.frame.to_ll(60.0, 0.0)
-    v.position_target(veh.FRAME_RELATIVE_ALT_INT, 0, lat, lon, 500.0, (0, 0))
+    v.position_target(FRAME_RELATIVE_ALT_INT, 0, lat, lon, 500.0, (0, 0))
     assert v.target.depth == 0.0  # alt +500 is 500 m above the surface
-    v.position_target(veh.FRAME_RELATIVE_ALT_INT, 0, lat, lon, -5000.0, (0, 0))
+    v.position_target(FRAME_RELATIVE_ALT_INT, 0, lat, lon, -5000.0, (0, 0))
     assert v.target.depth == hull_model.depth_limit_m
 
 

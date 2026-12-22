@@ -49,7 +49,7 @@ from .model import Model
 from .params import ParamStore
 from .physics import Hull, clamp
 from .rangefinder import Rangefinder
-from .targets import FRAME_RELATIVE_ALT_INT, Target  # noqa: F401 (callers use it)
+from .targets import Target
 from .terrain import CRITICAL, Terrain
 from .world import World
 

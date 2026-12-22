@@ -13,12 +13,13 @@ the saved parameters.
 
 from __future__ import annotations
 
+import contextlib
 import selectors
 import socket
 import sys
 import threading
-import traceback
 import time
+import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -196,10 +197,8 @@ class Server:
 
     def _alive(self, conn: Connection) -> bool:
         if conn.closed:
-            try:
+            with contextlib.suppress(KeyError, ValueError, OSError):
                 self.sel.unregister(conn.sock)
-            except (KeyError, ValueError, OSError):
-                pass
             conn.close()
             return False
         return True

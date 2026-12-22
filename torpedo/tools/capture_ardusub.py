@@ -225,9 +225,12 @@ class Probe:
             now = None if now is None else int(now.flags)
             if now != flags:
                 flags, stable_since = now, time.time()
-            elif flags is not None and time.time() - stable_since >= quiet:
-                if want is None or want(flags):
-                    break
+            elif (
+                flags is not None
+                and time.time() - stable_since >= quiet
+                and (want is None or want(flags))
+            ):
+                break
         return self.snapshot()
 
 

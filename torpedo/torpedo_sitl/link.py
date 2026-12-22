@@ -8,6 +8,7 @@ asked for, by ``REQUEST_DATA_STREAM``, ``SET_MESSAGE_INTERVAL`` or ``REQUEST_MES
 
 from __future__ import annotations
 
+import contextlib
 import socket
 
 from pymavlink.dialects.v20 import ardupilotmega as mav2
@@ -72,10 +73,8 @@ class Connection:
     def close(self) -> None:
         """Close the socket."""
         self.closed = True
-        try:
+        with contextlib.suppress(OSError):
             self.sock.close()
-        except OSError:
-            pass
 
     # -- rates ------------------------------------------------------------------------
 
