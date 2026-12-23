@@ -23,14 +23,14 @@ bed the downward rangefinder senses, as ArduSub 4.7 flies it with `WP_RFND_USE` 
 | `torpedo_sitl/terrain.py` | The depth for a height above the bed (between the surface and `depth_limit_m`), the terrain failsafe (`FS_TERRAIN_TIMEOUT_MS` 1 s), its recovery (`FS_TERRAIN_RECOVER_TIMEOUT_MS` 10 s, 1.5 s healthy to resume), the `FS_TERRAIN_ENAB` action (0 disarm, 1 hold, 2 surface) and the arming check (`Arm:` / `PreArm: terrain disabled` with the parameter checks on) |
 | `torpedo_sitl/auto.py` | A terrain leg asks the depth afresh at every step, so the bed is followed along each line; recovery flies the vehicle while it runs |
 | `torpedo_sitl/targets.py` | GUIDED's targets: a terrain-frame position alone is flown over the bed; with a velocity it is dropped, as ArduSub drops it |
-| `torpedo_sitl/control.py` | The depth loop takes the bed's slope: the path's pitch fed forward, its rate to the elevators |
+| `torpedo_sitl/control.py` | The depth loop takes the bed's slope: the path's pitch is fed forward. How fast that pitch changes is not, so a bed that arrives in steps is followed too |
 
 A torpedo cannot hover: where ArduSub holds a position (recovery, `FS_TERRAIN_ENAB` 1)
 the torpedo circles, as its other holds do. The words, severities and outcomes are held
 to `torpedo_sitl/ardusub_terrain.json`, captured from the ArduSub SITL image by
 `tools/capture_terrain.py` (`python3 torpedo/tools/capture_terrain.py` on a host with
 Docker), in `tests/test_ardusub_contract.py`; `tests/test_terrain.py` flies the rises,
-the lost rangefinder, the arming check and the GUIDED targets.
+a bed that arrives in steps, the lost rangefinder, the arming check and the GUIDED targets.
 
 The seabed in a test is emulated as the SITL's: the rangefinder reads
 `50 - SIM_SONAR_POS_Z - depth`, so a bed at depth `b` under the hull is

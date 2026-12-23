@@ -24,10 +24,11 @@ that assumes a hovering vehicle in front of them:
   hold the pitch in the same way as the rudder holds the heading, a hull turning in
   pitch at about the same ``v / R``. A pitch demand can also be given directly. A
   depth asked that moves (the bed a terrain-frame leg follows) gives its rate too: the
-  pitch of that climb or dive (``path_pitch``) is fed forward, the rate term works on
-  the rate short of it, and the elevators are given the rate that pitch changes at,
-  as the rudder is given a circle's turn rate. A slope is then followed without a
-  standing error, as quickly as the hull pitches.
+  pitch of that climb or dive (``path_pitch``) is fed forward, and the rate term works on
+  the rate short of it. A slope is then followed without a standing error. How fast
+  that pitch itself changes is not fed forward: it is the second derivative of the
+  bed, and a bed that arrives in steps (a world simulator with the clock sped up)
+  would kick the elevators at every step.
 
 Tuned values (the acceptance lines of ``check`` hold with them on both test hulls):
 ``HEADING_SPAN`` 1.0 rad, ``PITCH_SPAN`` 0.4 rad, ``RATE_K`` 1.0, ``RATE_I`` 0.5 per s,
@@ -93,14 +94,12 @@ class Control:
         self.integral = 0.0
         self.trim = 0.0
         self.rate_i = 0.0  # the rudder's integral of the rate shortfall
-        self.path = 0.0  # rad: the path's pitch fed forward at the last step
 
     def reset(self) -> None:
         """Forget the integrals."""
         self.integral = 0.0
         self.trim = 0.0
         self.rate_i = 0.0
-        self.path = 0.0
 
     # -- the loops ------------------------------------------------------------------
 
@@ -186,16 +185,11 @@ class Control:
         return clamp(p, -lim, lim)
 
     def elevator(
-        self,
-        pitch_cmd: float,
-        pitch: float,
-        pitch_rate: float,
-        speed: float,
-        ahead: float = 0.0,
-    ):
-        """The elevator angle that holds ``pitch_cmd``, a pitch that itself changes
-        at ``ahead`` rad/s."""
-        frac, _, _ = self._fin(pitch_cmd - pitch, PITCH_SPAN, pitch_rate, speed, ahead)
+        self, pitch_cmd: float, pitch: float, pitch_rate: float, speed: float
+    ) -> float:
+        """The elevator angle that holds ``pitch_cmd``. How fast that pitch changes is
+        not fed forward: a bed that arrives in steps would kick the elevators."""
+        frac, _, _ = self._fin(pitch_cmd - pitch, PITCH_SPAN, pitch_rate, speed)
         return self.model.fin.max_rad * clamp(frac, -1.0, 1.0)
 
     # -- all three --------------------------------------------------------------------
@@ -212,10 +206,7 @@ class Control:
         pitch_cmd = self.pitch_demand(
             cmd.depth, hull.depth, rate, dt, cmd.depth_rate, speed
         )
-        path = path_pitch(self.model, cmd.depth_rate, speed)
-        ahead = (path - self.path) / dt if dt > 0.0 else 0.0
-        self.path = path
-        elev = self.elevator(pitch_cmd, hull.pitch, hull.q, speed, ahead)
+        elev = self.elevator(pitch_cmd, hull.pitch, hull.q, speed)
         return Actuators(thrust, rudder, elev)
 
 

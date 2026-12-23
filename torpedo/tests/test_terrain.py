@@ -5,6 +5,8 @@ The seabed is emulated as the SITL's is: the rangefinder reads ``50 - SIM_SONAR_
 tests move it under the hull as it goes.
 """
 
+import math
+
 import pytest
 
 from torpedo_sitl import terrain
@@ -94,6 +96,30 @@ def test_a_route_follows_a_rising_bed_at_its_height(hull_model, grade):
         max(heights),
     )
     assert not v.failsafe.active
+
+
+@pytest.mark.parametrize("every", [1.0, 2.0, 4.0], ids=["1s", "2s", "4s"])
+def test_a_bed_that_arrives_in_steps_is_followed_at_its_height(hull_model, every):
+    """A world simulator sends the bed a few times a second of real time, so with the
+    clock sped up it arrives in steps seconds apart. The hull keeps its height."""
+    north_period, swing = 150.0, 1.5
+
+    def bed(north):
+        return 14.0 + swing * math.sin(2.0 * math.pi * north / north_period)
+
+    v, store = _terrain_auto(hull_model, bed, points=((700.0, 0.0),))
+    heights, due = [], 0.0
+    while v.truth[0] < 600.0 and v.t < 1500.0:
+        if v.t >= due:
+            due = v.t + every
+            sent = 50.0 - store.values["SIM_SONAR_POS_Z"]
+            if abs(bed(v.truth[0]) - sent) >= 0.05:
+                _bed_under(v, store, bed)
+        v.step(0.05)
+        if v.truth[0] > 40.0:
+            heights.append(bed(v.truth[0]) - v.hull.depth)
+    assert v.truth[0] >= 600.0
+    assert min(heights) >= 2.0, (min(heights), max(heights))
 
 
 def test_the_bed_is_followed_along_each_line_not_only_at_its_points(hull_model):
