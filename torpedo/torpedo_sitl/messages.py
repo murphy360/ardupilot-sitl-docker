@@ -16,6 +16,8 @@ from .vehicle import MODE_NAMES, Vehicle
 
 M = mav2
 DEG7 = 1e7
+# a hull on end: its beam meets no bed, so the reading is past any maximum
+LEAST_COS = 1e-3
 
 
 def _quaternion(yaw: float, pitch: float) -> tuple[float, float, float, float]:
@@ -227,10 +229,15 @@ def fence_status(v: Vehicle, mav) -> None:
 
 
 def _range(v: Vehicle) -> float | None:
-    """The rangefinder's reading, m, or None when it is not fitted or reads nothing."""
+    """The rangefinder's reading, m, or None when it is not fitted or reads nothing.
+
+    The beam is fixed to the hull. Nose down or nose up it meets the flat bed at a
+    slant, so it reads the height over the cosine of the pitch (roll stays 0), and a
+    client that corrects for the tilt gets the height back. The front seat's own
+    terrain frame senses the height itself (``rangefinder.py``)."""
     if v.params.get("RNGFND1_TYPE") == 0:
         return None
-    r = v.world.range_m(v.hull.depth)
+    r = v.world.range_m(v.hull.depth) / max(math.cos(v.hull.pitch), LEAST_COS)
     top = v.params.get("RNGFND1_MAX", v.params.get("RNGFND1_MAX_CM", 3000.0) / 100.0)
     return r if 0.0 <= r <= top else None
 

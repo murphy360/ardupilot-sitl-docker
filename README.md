@@ -249,7 +249,7 @@ A simulator sets `SIM_*` parameters (the container's start-up file or `SITL_PARA
 | `SIM_GPS1_ENABLE` (older: `SIM_GPS_DISABLE`, the same switch inverted; the last value set under either name wins) | The GPS fix. With the fix the estimate is the GPS |
 | `SIM_GPS1_GLTCH_X`, `SIM_GPS1_GLTCH_Y` | The fix's offset, in degrees of latitude and longitude |
 | `SIM_VICON_TMASK` (0 no lock; 2 or 8 lock), `SIM_VICON_VGLI_X/Y` (m/s north, east), `SIM_VICON_GLIT_X/Y` (m), `SIM_VICON_V_SD` (noise, m/s) | A DVL, fitted when `VISO_TYPE` is set and `EK3_SRC1_VELXY` is 6. With the GPS off and a lock, the estimate dead-reckons on the true velocity plus those errors. With neither it holds its last position, as EKF3 does. A fix snaps it back to the truth |
-| `SIM_SONAR_POS_Z` | The rangefinder reads `50 - SIM_SONAR_POS_Z - depth`: the bed is at `50 - SIM_SONAR_POS_Z` m (the SITL's flat 50 m floor, raised). Changed as the hull goes, it makes a slope |
+| `SIM_SONAR_POS_Z` | The rangefinder reads `50 - SIM_SONAR_POS_Z - depth`: the bed is at `50 - SIM_SONAR_POS_Z` m (the SITL's flat 50 m floor, raised). Changed as the hull goes, it makes a slope. `RANGEFINDER` and `DISTANCE_SENSOR` carry the range along the hull's beam: that height over the cosine of the pitch, as a sensor fixed to the hull reads it. The terrain frame uses the height |
 | `SIM_BARO_DISABLE` | The depth sensor fails: the estimate's depth freezes, `SYS_STATUS` says unhealthy, `Depth sensor error!` and an armed vehicle in a depth mode goes to MANUAL, as ArduSub does |
 
 The vehicle steers by its estimate. `SIM_STATE` (and `GPS_RAW_INT` with its offset) carry the truth.

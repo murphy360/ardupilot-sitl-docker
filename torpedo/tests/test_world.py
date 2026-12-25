@@ -306,6 +306,42 @@ def test_rangefinder_messages_only_when_fitted_and_in_range(hull_model):
     assert not v.world.sensor_words()[0] & captured.LASER_POSITION
 
 
+@pytest.mark.parametrize("pitch_deg", [-23.0, 0.0, 23.0])
+def test_a_pitched_hull_reports_the_slanted_range(hull_model, pitch_deg):
+    """The beam is fixed to the hull. The height used to go out whatever the pitch, so
+    a client that corrects for the tilt read 8 % low in a 23 degree dive."""
+    sent = {}
+
+    class Sent:
+        def __getattr__(self, name):
+            return lambda *a, **k: sent.__setitem__(name, a)
+
+    v, _ = _moving(hull_model, depth=30.0, RNGFND1_TYPE=1.0, RNGFND1_MAX=30.0)
+    v.hull.pitch = math.radians(pitch_deg)
+    BUILDERS["RANGEFINDER"](v, Sent())
+    BUILDERS["DISTANCE_SENSOR"](v, Sent())
+    slant, slant_cm = sent["rangefinder_send"][0], sent["distance_sensor_send"][3]
+    assert slant == pytest.approx(20.0 / math.cos(math.radians(pitch_deg)))
+    assert slant_cm == int(slant * 100)
+    assert slant * math.cos(v.hull.pitch) == pytest.approx(20.0)  # the height, again
+    assert v.world.range_m(v.hull.depth) == pytest.approx(20.0)  # the terrain frame's
+
+
+def test_a_slant_past_the_maximum_reads_nothing(hull_model):
+    v, _ = _moving(hull_model, depth=21.0, RNGFND1_TYPE=1.0, RNGFND1_MAX=30.0)
+    sent = []
+
+    class Sent:
+        def __getattr__(self, name):
+            return lambda *a, **k: sent.append(name)
+
+    BUILDERS["RANGEFINDER"](v, Sent())
+    assert sent == ["rangefinder_send"]  # 29 m, level
+    v.hull.pitch = math.radians(-23.0)  # 31.5 m along the beam
+    BUILDERS["RANGEFINDER"](v, Sent())
+    assert sent == ["rangefinder_send"]
+
+
 def test_a_lost_depth_sensor(hull_model):
     v, store = _moving(hull_model, depth=8.0)
     v.texts.clear()
